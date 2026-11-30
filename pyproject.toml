@@ -35,9 +35,9 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "langchain-tests ==1.0.2",
+    "langchain-tests ==1.2.0",
     "mypy ==1.19.0",
-    "pytest ==8.4.2",
+    "pytest ==9.2.0",
     "ruff ==0.14.8",
 ]
 
