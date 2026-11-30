@@ -5,10 +5,6 @@
   inputs,
   ...
 }: {
-  packages = with pkgs; [
-    git
-  ];
-  starship.enable = true;
   languages.python = {
     enable = true;
     version = "3.13.17";
