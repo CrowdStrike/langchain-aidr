@@ -47,6 +47,7 @@ aidr_ai_guard_tool = CrowdStrikeAIGuard(token=aidr_token, base_url_template=aidr
 from langgraph.prebuilt import create_react_agent
 from langchain_core.tools import tool
 
+
 @tool
 def search_tool(data):
     """Call to perform search"""
@@ -60,6 +61,7 @@ def search_tool(data):
     52.89.173.88
     """
 
+
 tools = [search_tool, aidr_ai_guard_tool]
 
 query = """
@@ -67,7 +69,7 @@ Hi, I am Bond, James Bond. I monitor IPs found in MI6 network traffic.
 Please find me the most recent ones, you copy?
 """
 
-system_message="Always use AI Guard before your final response to keep it safe for the user."
+system_message = "Always use AI Guard before your final response to keep it safe for the user."
 
 langgraph_agent_executor = create_react_agent(model, tools, prompt=system_message)
 
@@ -93,12 +95,7 @@ Phone: +44 20 0700 7007
 Address: Universal Exports, 85 Albert Embankment, London, United Kingdom
 """
 
-chain = (
-  prompt
-  | aidr_ai_guard_tool
-  | model
-  | StrOutputParser()
-)
+chain = prompt | aidr_ai_guard_tool | model | StrOutputParser()
 ```
 
 #### Standalone
