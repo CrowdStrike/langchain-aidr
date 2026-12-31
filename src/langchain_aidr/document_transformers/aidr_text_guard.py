@@ -7,7 +7,7 @@ from crowdstrike_aidr import AIGuard
 from langchain_core.documents import BaseDocumentTransformer, Document
 from pydantic import SecretStr
 
-from langchain_aidr._utils import guarded_content
+from langchain_aidr._utils import guarded_content, map_strings
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -46,6 +46,15 @@ class CrowdStrikeGuardTransformer(BaseDocumentTransformer):
     async def atransform_documents(self, documents: Sequence[Document], **kwargs: Any) -> Sequence[Document]:
         raise NotImplementedError
 
+    def _guard_text(self, text: str) -> str:
+        guarded = self._client.guard_chat_completions(guard_input={"messages": [{"role": "user", "content": text}]})
+
+        if not guarded.result:
+            # Do not put the document in the message: errors end up in logs.
+            raise AssertionError("Guard operation failed for a document: the reply has no result")
+
+        return guarded_content(guarded.result.guard_output, text)
+
     def transform_documents(self, documents: Sequence[Document], **kwargs: Any) -> Sequence[Document]:
         """
         Guard documents to monitor, sanitize, and protect sensitive data
@@ -54,15 +63,8 @@ class CrowdStrikeGuardTransformer(BaseDocumentTransformer):
 
         guarded_documents = []
         for document in documents:
-            guarded = self._client.guard_chat_completions(
-                guard_input={"messages": [{"role": "user", "content": document.page_content}]}
-            )
-
-            if not guarded.result:
-                # Do not put the document in the message: errors end up in logs.
-                raise AssertionError("Guard operation failed for a document: the reply has no result")
-
-            content = guarded_content(guarded.result.guard_output, document.page_content)
-            guarded_documents.append(document.model_copy(update={"page_content": content}))
+            content = self._guard_text(document.page_content)
+            metadata = map_strings(document.metadata, self._guard_text)
+            guarded_documents.append(document.model_copy(update={"page_content": content, "metadata": metadata}))
 
         return guarded_documents
