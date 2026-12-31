@@ -1,9 +1,22 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
+
+
+def map_strings(value: Any, transform: Callable[[str], str]) -> Any:
+    """Recursively apply `transform` to every string in `value`."""
+    if isinstance(value, str):
+        return transform(value)
+    if isinstance(value, list):
+        return [map_strings(item, transform) for item in value]
+    if isinstance(value, tuple):
+        return tuple(map_strings(item, transform) for item in value)
+    if isinstance(value, dict):
+        return {key: map_strings(item, transform) for key, item in value.items()}
+    return value
 
 
 def guarded_content(guard_output: Mapping[str, object] | None, default: str) -> str:

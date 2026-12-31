@@ -7,6 +7,8 @@ from langchain_core.prompt_values import ChatPromptValue, PromptValue, StringPro
 from langchain_core.tools import ArgsSchema, BaseTool
 from pydantic import BaseModel
 
+from langchain_aidr._utils import map_strings
+
 if TYPE_CHECKING:
     from langchain_core.runnables.config import RunnableConfig
 
@@ -81,7 +83,14 @@ class CrowdStrikeBaseTool(BaseTool):
         message_dict = message.__dict__.copy()
 
         # Process the message content.
-        message_dict["content"] = self._process_text(message.text())
+        message_dict["content"] = self._process_text(message.text)
+        message_dict["additional_kwargs"] = map_strings(message_dict["additional_kwargs"], self._process_text)
+        for field in ("tool_calls", "invalid_tool_calls"):
+            if field in message_dict:
+                message_dict[field] = [
+                    {**call, "args": map_strings(call["args"], self._process_text)} if "args" in call else call
+                    for call in message_dict[field]
+                ]
 
         # Create a new instance of the message with the processed content.
         return message.__class__(**message_dict)
